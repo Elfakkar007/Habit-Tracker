@@ -88,8 +88,21 @@ export default function HabitGrid({ habits, loading, currentDate, onToggle, onAd
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-48">
-        <div className="w-10 h-10 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+      <div className="space-y-4">
+        <div className="flex justify-between px-1">
+          <div className="h-4 w-24 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-8 w-28 bg-slate-200 dark:bg-slate-700 rounded-xl animate-pulse" />
+        </div>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="flex gap-1 p-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="h-8 w-36 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+              {[...Array(10)].map((_, j) => (
+                <div key={j} className="h-8 w-8 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

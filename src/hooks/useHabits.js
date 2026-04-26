@@ -1,19 +1,4 @@
 // src/hooks/useHabits.js
-/**
- * FIRESTORE SCHEMA:
- *
- * users/{userId}/months/{YYYY-MM}/habits/{habitId}
- *   - id: string
- *   - name: string
- *   - color: string (hex)
- *   - order: number
- *   - createdAt: timestamp
- *   - completions: { [dayNumber: string]: boolean }
- *     e.g. { "1": true, "5": true, "12": false }
- *
- * This keeps each month's data isolated. Navigating months = different doc path.
- */
-
 import { useState, useEffect, useCallback } from "react";
 import {
   collection,
@@ -29,18 +14,22 @@ import {
 import { db } from "../firebase";
 import { format } from "date-fns";
 
-export function useHabits(userId, currentDate) {
-  const [habits, setHabits] = useState([]);
-  const [loading, setLoading] = useState(true);
+// Cache di memori — bertahan selama session, reset kalau refresh
+const habitCache = {};
 
-  // Monthly document key: "2026-04"
+export function useHabits(userId, currentDate) {
   const monthKey = format(currentDate, "yyyy-MM");
   const habitsPath = `users/${userId}/months/${monthKey}/habits`;
 
-  // Real-time listener
+  // Kalau bulan ini sudah pernah dibuka, pakai cache → tidak loading
+  const [habits, setHabits] = useState(habitCache[monthKey] || []);
+  const [loading, setLoading] = useState(!habitCache[monthKey]);
+
   useEffect(() => {
     if (!userId) return;
-    setLoading(true);
+
+    // Hanya tampilkan loading kalau belum ada cache untuk bulan ini
+    if (!habitCache[monthKey]) setLoading(true);
 
     const q = query(collection(db, habitsPath), orderBy("order", "asc"));
     const unsubscribe = onSnapshot(
@@ -51,6 +40,10 @@ export function useHabits(userId, currentDate) {
           ...d.data(),
           completions: d.data().completions || {},
         }));
+
+        // Simpan ke cache supaya bulan ini instan kalau dikunjungi lagi
+        habitCache[monthKey] = data;
+
         setHabits(data);
         setLoading(false);
       },
@@ -63,7 +56,6 @@ export function useHabits(userId, currentDate) {
     return unsubscribe;
   }, [userId, monthKey]);
 
-  /** Add a new habit */
   const addHabit = useCallback(
     async (name, color = "#22c55e") => {
       if (!name.trim()) return;
@@ -80,7 +72,6 @@ export function useHabits(userId, currentDate) {
     [habitsPath, habits.length]
   );
 
-  /** Delete a habit */
   const deleteHabit = useCallback(
     async (habitId) => {
       await deleteDoc(doc(db, habitsPath, habitId));
@@ -88,7 +79,6 @@ export function useHabits(userId, currentDate) {
     [habitsPath]
   );
 
-  /** Toggle a single day for a habit */
   const toggleDay = useCallback(
     async (habitId, day) => {
       const habit = habits.find((h) => h.id === habitId);
@@ -101,7 +91,6 @@ export function useHabits(userId, currentDate) {
     [habitsPath, habits]
   );
 
-  /** Rename a habit */
   const renameHabit = useCallback(
     async (habitId, newName) => {
       if (!newName.trim()) return;
