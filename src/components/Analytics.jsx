@@ -86,7 +86,19 @@ export default function Analytics({ habits, currentDate }) {
 
   const gridColor = isDark ? "#1e293b" : "#f1f5f9";
 
-  if (habits.length === 0) return null;
+  if (habits.length === 0) {
+  return (
+    <div className="flex flex-col items-center justify-center py-24 space-y-3">
+      <div className="text-5xl">📊</div>
+      <p className="font-bold text-slate-600 dark:text-slate-300 text-base">
+        Belum ada data performance
+      </p>
+      <p className="text-sm text-slate-400 dark:text-slate-500 text-center max-w-xs">
+        Tambahkan habit di halaman Habits dan mulai tracking untuk melihat statistik di sini.
+      </p>
+    </div>
+  );
+}
 
   return (
     <div className="space-y-4">

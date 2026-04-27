@@ -8,23 +8,36 @@ import LoginPage from "./components/LoginPage";
 import MonthNavigation from "./components/MonthNavigation";
 import HabitGrid from "./components/HabitGrid";
 import Analytics from "./components/Analytics";
+import TodoSection from "./components/TodoSection";
+import BottomNav from "./components/BottomNav";
 
-// Inner app — only rendered when user is authenticated
 function HabitApp() {
   const { user, loading: authLoading } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [activeTab, setActiveTab] = useState("habits"); // "habits" | "performance"
 
   const {
-    habits,
-    loading: habitsLoading,
-    addHabit,
-    deleteHabit,
-    toggleDay,
-    renameHabit,
+    habits, loading: habitsLoading,
+    addHabit, deleteHabit, toggleDay, renameHabit,
   } = useHabits(user?.uid, currentDate);
 
-  const goToPrevMonth = () => setCurrentDate((d) => subMonths(d, 1));
-  const goToNextMonth = () => setCurrentDate((d) => addMonths(d, 1));
+  const goToPrevMonth = () => {
+    const prev = subMonths(currentDate, 1);
+    setCurrentDate(prev);
+    setSelectedDate(new Date(prev.getFullYear(), prev.getMonth(), 1));
+  };
+
+  const goToNextMonth = () => {
+    const next = addMonths(currentDate, 1);
+    setCurrentDate(next);
+    setSelectedDate(new Date(next.getFullYear(), next.getMonth(), 1));
+  };
+
+  const handleSelectMonth = (date) => {
+    setCurrentDate(date);
+    setSelectedDate(new Date(date.getFullYear(), date.getMonth(), 1));
+  };
 
   if (authLoading) {
     return (
@@ -38,34 +51,50 @@ function HabitApp() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
-      {/* Sticky header with month navigation */}
+      {/* Sticky header */}
       <MonthNavigation
         currentDate={currentDate}
         onPrev={goToPrevMonth}
         onNext={goToNextMonth}
+        onSelectMonth={handleSelectMonth}
       />
 
-      {/* Main content */}
-      <main className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 space-y-8">
-        {/* Habit Grid */}
-        <HabitGrid
-          habits={habits}
-          loading={habitsLoading}
-          currentDate={currentDate}
-          onToggle={toggleDay}
-          onAdd={addHabit}
-          onDelete={deleteHabit}
-          onRename={renameHabit}
-        />
+      {/* Main content — padding bottom agar tidak ketutup bottom nav */}
+      <main className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 pb-28 space-y-8">
 
-        {/* Analytics Section */}
-        <Analytics habits={habits} currentDate={currentDate} />
+        {/* ── HALAMAN HABITS ─────────────────────────────────────── */}
+        {activeTab === "habits" && (
+          <>
+            <HabitGrid
+              habits={habits}
+              loading={habitsLoading}
+              currentDate={currentDate}
+              selectedDate={selectedDate}
+              onToggle={toggleDay}
+              onAdd={addHabit}
+              onDelete={deleteHabit}
+              onRename={renameHabit}
+              onSelectDate={setSelectedDate}
+            />
+            <TodoSection
+              userId={user.uid}
+              selectedDate={selectedDate}
+            />
+          </>
+        )}
+
+        {/* ── HALAMAN PERFORMANCE ────────────────────────────────── */}
+        {activeTab === "performance" && (
+          <Analytics habits={habits} currentDate={currentDate} />
+        )}
       </main>
+
+      {/* Floating bottom navigation */}
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   );
 }
 
-// Root app with providers
 export default function App() {
   return (
     <ThemeProvider>
